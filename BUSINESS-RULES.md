@@ -1030,6 +1030,8 @@ Casos encontrados em produção não alteram esse protocolo. Um novo incidente a
 
 Ocorrência já normalizada cuja linha (mesmo início) volta com **outro fim**: o card recebe o fim novo, guarda o anterior em `fimAnterior` e mostra "⟲ fim corrigido {antes} → {depois}". Fim **antes do início** não é aplicado: o card fica como está e o NIT-13 pergunta à fonte.
 
+**20/11/2026 (decisão do Cristiano):** fim antes do início no mesmo dia (ex.: início 10:02, fim 01:33 — o CTA quis dizer 13:33) é **erro de digitação da fonte**. O NIT **não corrige sozinho** (ler 01:33 como 13:33), porque isso alteraria o tempo de atendimento: mantém o que veio, e o NIT-13 pergunta. Quem corrige é o CTA, na planilha.
+
 ## BR-CON-020 — Linha sem início não apaga início conhecido (13.2, autorizado 19/10/2026)
 
 Se o relatório traz o semáforo **só** com linha sem início e o card pendente já tem início, o card fica como está (critério C1: proteger o processado contra o bruto). O NIT-14 pergunta à fonte. Quando há linha com início e linha sem início, a correção de horário vem da linha **com** início.
@@ -1112,7 +1114,9 @@ O id de linha sem início é `{código}_SI{data}`. Se esse id já pertence a out
   - código de 1 dígito;
   - pergunta aberta na tela;
   - texto colado no campo.
+- **Leitura (14.4.3):** pela API do Google Sheets, numa chamada (cabeçalho + trecho). Se a API falhar, lê pelo caminho antigo e a falha aparece no `verConsumo`; nunca deixa de ler por causa da API.
 - **Fim da planilha (14.4.2):** é a última linha com código (SCN) na coluna A. Valor solto em outra coluna é ignorado. Linha solta com código longe do fim (30+ linhas vazias antes dela na coluna A) ou trecho lido sem nenhuma ocorrência válida → `fonte_planilha/erro` com o motivo (faixa no NIT; cola-se o WhatsApp), nunca relatório vazio.
+- **Código com 1 ou 2 dígitos na planilha** ("04"): toda comparação planilha × card (novidades, aviso de mudança, BR-PLA-002) usa o código com 3 dígitos ("004"), a mesma regra do card (23/10). Sem isso a linha de estado ficava em "⏳ ATUALIZANDO…" para sempre (20/11/2026).
 - **Linha com fim ilegível** (ex.: fim digitado na coluna da data) fica fora do relatório e vai para `conferir`.
 - **Automação parada:** depois de 3 minutos sem sinal de vida (ou do intervalo avisado em `fonte_planilha/intervaloMin` + 2 min, quando maior — 14.4.1; hoje o script roda sempre a 1 min), ou com o cabeçalho da planilha diferente do esperado (`fonte_planilha/erro`):
   - aparece a faixa vermelha "⚠ PLANILHA PAROU ÀS hh:mm · COLE O RELATÓRIO DO WHATSAPP" (ou "MUDOU DE FORMATO");
