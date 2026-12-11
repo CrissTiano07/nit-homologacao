@@ -338,7 +338,7 @@
                         const cs = i.cardIds.map(id => this._card(id)).filter(Boolean);
                         return cs.length >= 2 && !cs.every(c => this._json(c, 'decisoes')['NIT-16']);
                     }
-                    case 'NIT-12': case 'NIT-13': case 'NIT-14': return !!el;
+                    case 'NIT-12': case 'NIT-13': case 'NIT-14': case 'NIT-18': return !!el;
                     default: return true;   // NIT-02, NIT-35: até o próximo processamento
                 }
             });
@@ -426,7 +426,7 @@
                     ? (i.botoes || []).filter(([a]) => a !== 'REABRIR') : (i.botoes || []);
                 // 3 níveis: respostas (contorno claro) · EXCLUIR (vermelho) · 📋 PERGUNTAR (texto, linha própria)
                 bots.forEach(([acao, texto]) => bs.append(btn(acao, texto, acao === 'TIRAR' ? 'nd-btn-perigo' : '')));
-                if (i.pergunta) bs.append(btn('PERGUNTAR', '📋 PERGUNTAR', chip ? 'nd-btn-peq' : (i.botoes?.length ? 'nd-btn-3' : '')));
+                if (i.pergunta) bs.append(btn('PERGUNTAR', i.rotuloCopiar || '📋 PERGUNTAR', chip ? 'nd-btn-peq' : (i.botoes?.length ? 'nd-btn-3' : '')));
                 if (bs.childNodes.length) c.append(bs);
                 return c;
             };
@@ -2245,6 +2245,20 @@ const NitData = {
                 add({ msg: 'NIT-13', nivel: 'ambar', codigo: cod, cardId: cardDoCodigo(cod), chave: `NIT-13|${cod}`,
                     titulo: `⚠ ${cod} HORÁRIO NÃO FECHA`, linha2: `${l2}.`, pergunta: `O ${cod} diz ${pq}. Qual é o certo?` });
             }
+            // NIT-18 (10/12/2026): fim no futuro — data digitada errada pela fonte (818: fim 12/12 17:06 no dia 10/12).
+            // O card fica normalizado, como a fonte conta (a contagem bate com o CTA); o NIT não corrige.
+            // Erro explícito → o NIT APONTA onde está (não pergunta): decisão do Cristiano, 10/12.
+            // Tolerância de 15 min para diferença de relógio entre computadores.
+            { const n = new Date(), agoraTs = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes());
+              const limite = agoraTs + 15 * 60000, dm = s => String(s || '').trim().slice(0, 5), hh = s => String(s || '').trim().slice(11, 16);
+              const futuro = new Map();
+              esperados.forEach(ev => { const f = this._ts(ev.fim); if (fechada(ev) && f != null && f > limite && !naoFecha.has(ev.codigo)) futuro.set(ev.codigo, String(ev.fim).trim().slice(0, 16)); });
+              const hoje = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}`;
+              for (const [cod, fim] of futuro)
+                  add({ msg: 'NIT-18', nivel: 'ambar', codigo: cod, cardId: cardDoCodigo(cod), chave: `NIT-18|${cod}`,
+                      titulo: `⚠ ${cod} DATA DE FIM ERRADA`, linha2: `Normalizado com fim ${fim.slice(0, 10)}. Hoje é ${hoje}.`,
+                      rotuloCopiar: '📋 AVISAR O CTA',
+                      pergunta: `Verifique a data de normalização da ocorrência ${cod}: está ${fim.slice(0, 10)}.` }); }
             // NIT-36 (13.2.1, 24/10): a mesma linha veio repetida — o NIT contou uma vez. Nada a fazer, então NÃO vira card
             // no painel (pedido do Cristiano): só um aviso passageiro e o registro na LINHA DO TEMPO (erros da fonte).
             const nRep = {};
@@ -2269,7 +2283,7 @@ const NitData = {
             for (const [cod, n] of Object.entries(nRep)) showToast(`ℹ ${cod} VEIO ${n} VEZES NO RELATÓRIO. Contado uma vez só.`, 'info', 8000);
             // 📜 diário do processamento
             try {
-                const nomes = { 'NIT-10': 'não veio', 'NIT-11': 'voltou atrás', 'NIT-12': 'veio 2 vezes', 'NIT-13': 'horário não fecha', 'NIT-14': 'sem hora de início', 'NIT-16': 'tem 2 cards', 'NIT-35': 'não entrou no painel' };
+                const nomes = { 'NIT-10': 'não veio', 'NIT-11': 'voltou atrás', 'NIT-12': 'veio 2 vezes', 'NIT-13': 'horário não fecha', 'NIT-14': 'sem hora de início', 'NIT-16': 'tem 2 cards', 'NIT-18': 'data de fim errada', 'NIT-35': 'não entrou no painel' };
                 const novosItens = itens.filter(i => nomes[i.msg]).map(i => `${i.codigo} ${/ILEGÍVEL/.test(i.titulo || '') ? 'hora de início ilegível' : nomes[i.msg]}`);
                 for (const [cod, n] of Object.entries(nRep)) novosItens.push(`${cod} veio ${n} vezes (contado 1)`);
                 NitDiario.processamento({ totais: D.textoTotais(), aplic, itensNovos: novosItens, resolvidos: D._ultimosResolvidos || [], horasLidas: Semaforo._horasLidas || [], codigosLidos: Semaforo._codigosLidos || [] });
