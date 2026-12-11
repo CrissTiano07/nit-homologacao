@@ -419,6 +419,9 @@
                 if (i.linha3 && !chip) c.append(mk('div', 'nd-l2 nd-l3', i.linha3));
                 const outra = !chip && this._outraPendencia(i);
                 if (outra) c.append(mk('div', 'nd-l2 nd-l3', `Já existe outra pendência do ${i.codigo}, a das ${this._horaCurta(outra.dataset.inicio)}. Por isso não dá para reabrir esta.`));
+                // 10/12 (pedido do Cristiano): a mensagem que vai para a fonte fica À VISTA no card — o operador vê o que
+                // está enviando; o botão 📋 continua copiando o mesmo texto.
+                if (i.pergunta && !chip) c.append(mk('div', 'nd-msg', i.pergunta));
                 if (em) c.append(mk('div', 'nd-estado', `⏳ PERGUNTADO ${this._hhmm(em)}`));
                 const bs = mk('div', 'nd-botoes');
                 // NIT-11: se o semáforo já tem outra pendência, não oferece REABRIR (um semáforo, uma pendência)

@@ -2071,6 +2071,8 @@
 .nd-card.nd-perguntado { opacity: .6; }
 .nd-t { font-weight: 800; font-size: 14px; letter-spacing: .3px; }
 .nd-l2 { font-size: 12.5px; margin-top: 2px; }
+/* 10/12: mensagem para a fonte, à vista no card (o 📋 copia este texto) */
+.nd-msg { font-size: 12px; font-style: italic; margin-top: 6px; padding: 5px 8px; border-left: 2px solid currentColor; opacity: .85; user-select: text; white-space: pre-wrap; }
 .nd-estado { font-size: 12px; font-weight: 700; margin-top: 3px; }
 .nd-botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .nd-btn { border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 800; letter-spacing: .4px;
