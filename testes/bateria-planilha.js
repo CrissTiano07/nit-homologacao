@@ -12,7 +12,7 @@ const lin = (scn, ini, fim, causa = 'ENEL') => { const [di, hi] = ini.split(' ')
   return [scn, `RUA ${scn} & AV TESTE`, di, 'JORDAN', 'APAGADO', causa, di, hi, ini, df, hf, fim || '', '', '', '', '', `obs ${scn}`]; };
 const ISO = '2026-10-28T11:00:00', T0 = new Date(ISO).getTime();
 let ver = 0;
-const fonte = (linhas, { D = '28/10/2026', em = T0 } = {}) => { const r = montarRelatorio(linhas, D);
+const fonte = (linhas, { D = '28/10/2026', em = T0, agora } = {}) => { const r = montarRelatorio(linhas, D, undefined, agora);
   return { conteudo: { texto: r.texto, dataReferencia: D, geradoEm: em, pendentes: r.pendentes, normalizados: r.normalizados, itens: r.itens, assinatura: 'v' + (++ver) }, verificadoEm: em }; };
 const relogio = (ns, iso) => ns.forEach(n => n.relogio.definir(iso));
 (async () => {
@@ -165,6 +165,22 @@ const relogio = (ns, iso) => ns.forEach(n => n.relogio.definir(iso));
       ck(cods === '004N 005N 311N', `cards: ${cods}`),
       ck(C.w.NitPlanilha.novidades() === 0 && /^✓ ATUALIZADO/.test(btn(C).textContent), `normalizaram: novidades ${C.w.NitPlanilha.novidades()}, linha "${btn(C).textContent}"`),
       ck(d.cods.join(',') === '004,005', `aviso de mudança acende os cards ${d.cods.join(',')}`),
+    ]);
+    C.dom.window.close(); }
+  // 10/12: fim no futuro (818 com fim 12/12 no dia 10/12) — fica normalizado (como o CTA conta) e o NIT pergunta (NIT-18)
+  { const T = new Date('2026-10-28T19:00:00').getTime(), ag = '202610281900';
+    const L = [lin('818', '28/10/2026 12:55', '30/10/2026 17:06'), lin('449', '28/10/2026 12:55', '28/10/2026 19:10'), lin('311', '28/10/2026 08:15', '28/10/2026 08:34'), lin('500', '28/10/2026 10:00')];
+    const F = fonte(L, { em: T, agora: ag });
+    const C = await h.subirNIT({ estado: { fonte_planilha: F }, relogioIso: '2026-10-28T19:00:00' }); await h.dormir(2500); C.w.NitPlanilha._render(); await h.dormir(200);
+    const col = c => { const el = doc(C).querySelector(`#tab-semaforo .kanban-card[data-codigo="${c}"]`); return el ? (el.closest('#coluna-normalizados') ? 'N' : 'P') : '-'; };
+    const itens = (C.w.NitDecidir && C.w.NitDecidir._itens) || C.w.Semaforo?._decidirItens || [];
+    const txt = doc(C).body.textContent;
+    const sem = montarRelatorio(L, '28/10/2026');   // como era antes (sem "agora"): 818 virava pendente
+    reg('PA19', 'Fim no futuro: fica normalizado como a fonte conta e o DECIDIR aponta o erro (NIT-18)', [
+      ck(F.conteudo.normalizados === 3 && F.conteudo.pendentes === 1 && sem.pendentes === 2, `planilha: ${F.conteudo.pendentes} pendente / ${F.conteudo.normalizados} normalizados (antes: ${sem.pendentes} pendentes)`),
+      ck(col('818') === 'N' && col('449') === 'N' && col('500') === 'P', `818 ${col('818')}, 449 ${col('449')}, 500 ${col('500')}`),
+      ck(/818 DATA DE FIM ERRADA/.test(txt) && /AVISAR O CTA/.test(txt) && /Normalizado com fim 30\/10\/2026\. Hoje é 28\/10\./.test(txt), 'aviso "⚠ 818 DATA DE FIM ERRADA · Fim 30/10 17:06. Hoje é 28/10." no DECIDIR'),
+      ck(!/449 DATA DE FIM ERRADA/.test(txt), '449 (fim 10 min à frente, dentro da tolerância): sem aviso'),
     ]);
     C.dom.window.close(); }
   const f = R.filter(x => x !== 'PASSOU').length;
