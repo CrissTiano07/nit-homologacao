@@ -18,9 +18,12 @@ const lin = (scn, ini, fim) => { const [di, hi] = ini.split(' '), [df = '', hf =
     ck(!/311 DATA DE FIM ERRADA/.test(txt), '311 (fim no passado): sem aviso'),
   ]);
   // o botão 📋 AVISAR O CTA copia o texto que aponta o erro
-  { const c = {}; A.w.navigator.clipboard.writeText = t => { c.texto = t; return Promise.resolve(); };
+  { const visivel = [...d.querySelectorAll('.nd-card[data-codigo="818"] .nd-msg')].map(x => x.textContent).join('');
+    const c = {}; A.w.navigator.clipboard.writeText = t => { c.texto = t; return Promise.resolve(); };
     const b = [...d.querySelectorAll('button')].find(x => /AVISAR O CTA/.test(x.textContent)); if (b) b.click(); await h.dormir(400);
-    reg('FU1b', 'AVISAR O CTA copia o texto que aponta o erro', [ck(/Verifique a data de normalização da ocorrência 818: está 30\/10\/2026\./.test(c.texto || ''), `copiado: "${(c.texto || '').slice(0, 120)}"`)]); }
+    reg('FU1b', 'A mensagem ao CTA fica à vista no card e o 📋 copia o mesmo texto', [
+      ck(/Verifique a data de normalização da ocorrência 818: está 30\/10\/2026\./.test(c.texto || ''), `copiado: "${(c.texto || '').slice(0, 120)}"`),
+      ck(visivel && visivel === c.texto, `à vista no card: "${visivel.slice(0, 120)}"`)]); }
   // a fonte corrigiu o fim: o aviso some e o card fica com o fim novo
   const t2 = montarRelatorio([lin('818', `${D} 12:55`, `${D} 17:06`), lin('311', `${D} 08:15`, `${D} 08:34`), lin('500', `${D} 10:00`)], D, undefined, ag).texto;
   await h.processar(A, t2); await h.dormir(800);
